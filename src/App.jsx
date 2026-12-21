@@ -46,7 +46,9 @@ function LoadingScreen() {
     let raf;
     const tick = (now) => {
       const p = Math.min(100, ((now - start) / 5000) * 100);
-      setPct(Math.floor(p));
+      const v = Math.floor(p);
+      // Bail out of re-renders when the whole-number % hasn't changed.
+      setPct((prev) => (prev === v ? prev : v));
       if (p < 100) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -114,7 +116,8 @@ function Wave({ label, freq, amp, speed, className }) {
     let raf;
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
+      // Cap DPR so the canvases don't get needlessly large on hi-dpi screens.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = canvas.clientWidth * dpr;
       canvas.height = canvas.clientHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -122,8 +125,16 @@ function Wave({ label, freq, amp, speed, className }) {
     resize();
     window.addEventListener("resize", resize);
 
-    const LINES = 22;
+    const LINES = 16;
+    ctx.shadowColor = "rgba(100,180,255,0.7)";
+    ctx.shadowBlur = 3;
+    let last = 0;
     const draw = (ms) => {
+      raf = requestAnimationFrame(draw);
+      // Throttle to ~30fps: the waves don't need 60fps and this halves the cost.
+      if (ms - last < 33) return;
+      last = ms;
+
       const t = ms / 1000;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -132,7 +143,7 @@ function Wave({ label, freq, amp, speed, className }) {
       for (let i = 0; i < LINES; i++) {
         const k = i / LINES;
         ctx.beginPath();
-        for (let x = 0; x <= w; x += 3) {
+        for (let x = 0; x <= w; x += 4) {
           const u = (x / w) * Math.PI * 2 * freq;
           const phase = t * speed - i * 0.09;
           const y =
@@ -147,11 +158,8 @@ function Wave({ label, freq, amp, speed, className }) {
           0.9 - k * 0.55
         })`;
         ctx.lineWidth = 1;
-        ctx.shadowColor = "rgba(100,180,255,0.7)";
-        ctx.shadowBlur = 4;
         ctx.stroke();
       }
-      raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
 
