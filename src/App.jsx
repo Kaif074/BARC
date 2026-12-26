@@ -107,7 +107,7 @@ function LoadingScreen() {
 }
 
 /* ---------- Wave panel (canvas animation) ---------- */
-function Wave({ label, freq, amp, speed, className }) {
+function Wave({ label, freq, amp, speed, harm = 0.12, className }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -125,39 +125,44 @@ function Wave({ label, freq, amp, speed, className }) {
     resize();
     window.addEventListener("resize", resize);
 
-    const LINES = 16;
-    ctx.shadowColor = "rgba(100,180,255,0.7)";
-    ctx.shadowBlur = 3;
-    let last = 0;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    // Layered strokes fake a neon glow cheaply (no expensive shadow blur).
+    const GLOW = [
+      [14, "rgba(70, 150, 255, 0.10)"],
+      [8, "rgba(95, 180, 255, 0.18)"],
+      [4, "rgba(150, 210, 255, 0.5)"],
+      [2, "rgba(222, 243, 255, 0.98)"],
+    ];
+
     const draw = (ms) => {
       raf = requestAnimationFrame(draw);
-      // Throttle to ~30fps: the waves don't need 60fps and this halves the cost.
-      if (ms - last < 33) return;
-      last = ms;
 
       const t = ms / 1000;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
 
-      for (let i = 0; i < LINES; i++) {
-        const k = i / LINES;
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 4) {
-          const u = (x / w) * Math.PI * 2 * freq;
-          const phase = t * speed - i * 0.09;
-          const y =
-            h * 0.45 +
-            Math.sin(u + phase) * amp * h * 0.3 +
-            Math.sin(u * 2.1 + phase * 1.4) * amp * h * 0.1 +
-            k * h * 0.12;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = `rgba(${110 + k * 60}, ${190 + k * 40}, 255, ${
-          0.9 - k * 0.55
-        })`;
-        ctx.lineWidth = 1;
+      const cy = h * 0.5;
+      const ampY = amp * h * 0.36;
+      const phase = t * speed;
+
+      // Single EEG-style trace: base sine + a small 3rd harmonic for the
+      // notched peaks seen on real signals.
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 3) {
+        const u = (x / w) * Math.PI * 2 * freq;
+        const y =
+          cy -
+          (Math.sin(u + phase) + harm * Math.sin(3 * (u + phase))) * ampY;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+
+      for (let i = 0; i < GLOW.length; i++) {
+        ctx.strokeStyle = GLOW[i][1];
+        ctx.lineWidth = GLOW[i][0];
         ctx.stroke();
       }
     };
@@ -167,7 +172,7 @@ function Wave({ label, freq, amp, speed, className }) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [freq, amp, speed]);
+  }, [freq, amp, speed, harm]);
 
   return (
     <div className={`wave-card ${className}`}>
@@ -206,11 +211,11 @@ function ReadingScreen() {
 
   return (
     <div className="screen navy reading">
-      <Wave label="Alpha" freq={2} amp={1} speed={1.6} className="pos-alpha" />
-      <Wave label="Theta" freq={1.5} amp={0.8} speed={1.2} className="pos-theta" />
-      <Wave label="Beta" freq={5} amp={0.9} speed={2.4} className="pos-beta" />
-      <Wave label="Delta" freq={1} amp={0.7} speed={0.8} className="pos-delta" />
-      <Wave label="Gamma" freq={9} amp={0.7} speed={3.2} className="pos-gamma" />
+      <Wave label="Alpha" freq={3.5} amp={1} speed={1.1} harm={0.16} className="pos-alpha" />
+      <Wave label="Theta" freq={2} amp={1} speed={0.8} harm={0.13} className="pos-theta" />
+      <Wave label="Beta" freq={7} amp={0.95} speed={1.9} harm={0.16} className="pos-beta" />
+      <Wave label="Delta" freq={0.5} amp={1} speed={0.35} harm={0} className="pos-delta" />
+      <Wave label="Gamma" freq={14} amp={0.85} speed={3.2} harm={0.12} className="pos-gamma" />
 
       <div className="center">
         {current ? (
