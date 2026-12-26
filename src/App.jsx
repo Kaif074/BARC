@@ -211,11 +211,11 @@ function ReadingScreen() {
 
   return (
     <div className="screen navy reading">
-      <Wave label="Alpha" freq={3.5} amp={1} speed={1.1} harm={0.16} className="pos-alpha" />
-      <Wave label="Theta" freq={2} amp={1} speed={0.8} harm={0.13} className="pos-theta" />
-      <Wave label="Beta" freq={7} amp={0.95} speed={1.9} harm={0.16} className="pos-beta" />
-      <Wave label="Delta" freq={0.5} amp={1} speed={0.35} harm={0} className="pos-delta" />
-      <Wave label="Gamma" freq={14} amp={0.85} speed={3.2} harm={0.12} className="pos-gamma" />
+      <Wave label="Alpha" freq={3.5} amp={1} speed={12.0} harm={0.16} className="pos-alpha" />
+      <Wave label="Theta" freq={2} amp={1} speed={9.0} harm={0.13} className="pos-theta" />
+      <Wave label="Beta" freq={7} amp={0.95} speed={18.0} harm={0.16} className="pos-beta" />
+      <Wave label="Delta" freq={0.5} amp={1} speed={3.2} harm={0} className="pos-delta" />
+      <Wave label="Gamma" freq={14} amp={0.85} speed={24.0} harm={0.12} className="pos-gamma" />
 
       <div className="center">
         {current ? (
